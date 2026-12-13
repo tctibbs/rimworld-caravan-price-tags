@@ -27,7 +27,7 @@ namespace PackWhatSells
         public Settlement settlement;
         public TransferableOneWayWidget items;
         public bool countsDirty;
-        public bool pickedCantTrade;
+        public string noSeller; // the text to show while no one can sell there
         public float total;
         public string packedList, warning, warningList; // texts: the caravan's things are gone in the window's last frame
 
@@ -57,8 +57,9 @@ namespace PackWhatSells
             else if (countsDirty && status == Status.Trades)
             {
                 Pawn before = seller;
+                bool pickedBefore = sellerPicked;
                 PickSeller();
-                if (seller != before) SetPrices();
+                if (seller != before || sellerPicked != pickedBefore) SetPrices();
                 Count();
             }
             countsDirty = false;
@@ -169,8 +170,10 @@ namespace PackWhatSells
             }
             seller = Best(picked);
             sellerPicked = seller != null;
-            pickedCantTrade = picked.Count > 0 && !sellerPicked;
             if (!sellerPicked) seller = Best(people);
+            noSeller = seller == null ? "PWS_NoSeller".Translate(Name)
+                : picked.Count > 0 && !sellerPicked ? "PWS_NoSellerPicked".Translate(Name)
+                : null;
         }
 
         Pawn Best(List<Pawn> pawns)

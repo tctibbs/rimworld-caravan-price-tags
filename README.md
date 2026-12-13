@@ -30,7 +30,7 @@ A line tells you when the destination is hostile or has no trader.
 
 ## Compatibility
 
-RimWorld 1.6 and 1.7. Works with any mod list, Hardcore SK included.
+Tested on plain RimWorld 1.6 and 1.7, and on 1.7 with Hardcore SK (490 mods).
 
 Safe to add or remove mid-save.
 

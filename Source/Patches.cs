@@ -183,9 +183,9 @@ namespace PackWhatSells
 
         static void DrawTrade(ref Rect line)
         {
-            if (current.pickedCantTrade)
+            if (current.noSeller != null)
             {
-                Part(ref line, "PWS_NoSeller".Translate(), Warning);
+                Part(ref line, current.noSeller, Warning);
                 return;
             }
             string tip = (current.packedList.NullOrEmpty() ? "" : current.packedList + "\n\n") + "PWS_PaysTip".Translate(current.Name);

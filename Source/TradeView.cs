@@ -9,8 +9,6 @@ using Verse;
 
 namespace CaravanPriceTags
 {
-    enum Status { NoRoute, NoTrader, Hostile, NotNow, Trades }
-
     sealed class Offer
     {
         public Tradeable tradeable;
@@ -23,12 +21,12 @@ namespace CaravanPriceTags
 
     sealed class TradeView
     {
-        public Status status;
+        public bool trades; // whether the destination is a settlement that trades with the colony right now
         public Settlement settlement;
         public List<TransferableOneWay> all;
         public List<TransferableOneWayWidget> lists; // the ones showing items, not pawns
         public bool countsDirty;
-        public string noSeller; // the text to show while no one can sell there
+        public string noSeller; // the text to show while none of the people picked can sell there
         public float total;
         public string packedList, warning, warningList; // kept as text, the things themselves are gone in the window's last frame
 
@@ -71,7 +69,7 @@ namespace CaravanPriceTags
                 Rebuild();
                 RefreshLists();
             }
-            else if (countsDirty && status == Status.Trades)
+            else if (countsDirty && trades)
             {
                 Pawn before = seller;
                 bool pickedBefore = sellerPicked;
@@ -89,9 +87,14 @@ namespace CaravanPriceTags
             offers.Clear();
             seller = null;
             settlement = tile.Valid ? Find.WorldObjects.SettlementAt(tile) : null;
-            status = FindStatus();
-            if (status != Status.Trades) return;
+            trades = CanTrade();
+            if (!trades) return;
             PickSeller();
+            if (seller == null) // nobody in the colony can trade there, like with the Empire before you have a permit
+            {
+                trades = false;
+                return;
+            }
             InSession(() =>
             {
                 foreach (TransferableOneWay trad in all) AddOffer(trad);
@@ -101,14 +104,12 @@ namespace CaravanPriceTags
         }
 
         // Same rules as CaravanArrivalAction_Trade.CanTradeWith
-        Status FindStatus()
+        bool CanTrade()
         {
-            if (!tile.Valid) return Status.NoRoute;
             Faction faction = settlement?.Faction;
-            if (faction == null || faction == Faction.OfPlayer || settlement.TraderKind == null || settlement.TraderKind.tradeCurrency != TradeCurrency.Silver)
-                return Status.NoTrader;
-            if (faction.def.permanentEnemy || faction.HostileTo(Faction.OfPlayer)) return Status.Hostile;
-            return settlement.HasMap || !settlement.CanTradeNow ? Status.NotNow : Status.Trades;
+            return faction != null && faction != Faction.OfPlayer && !faction.def.permanentEnemy && !faction.HostileTo(Faction.OfPlayer)
+                && settlement.TraderKind != null && settlement.TraderKind.tradeCurrency == TradeCurrency.Silver
+                && !settlement.HasMap && settlement.CanTradeNow;
         }
 
         // Same rules as TradeDeal.AddAllTradeables. Colonists and silver are skipped, so their rows don't change.
@@ -167,10 +168,11 @@ namespace CaravanPriceTags
             List<TransferableOneWay> left = packed.Where(trad => Refused(trad) > 0).ToList();
             total = sells.Sum(Earns);
             packedList = sells.Select(trad => Named(offers[trad].tradeable.thingsColony[0], Sells(trad)) + ": " + Earns(trad).ToStringMoney()).ToLineList();
-            warningList = left.Count > 1 ? left.Select(trad => Named(offers[trad].refused?[0] ?? trad.AnyThing, Refused(trad))).ToLineList() : null;
+            warningList = left.Select(trad => Named(offers[trad].refused?[0] ?? trad.AnyThing, Refused(trad))).ToLineList();
+            // Counts rows, not pieces: 40 bioferrite and 20 granite blocks are 2 items
             warning = left.Count == 0 ? null
-                : left.Count == 1 ? "CPT_WontSellOne".Translate(Refused(left[0]), left[0].AnyThing.GetInnerIfMinified().def.label)
-                : "CPT_WontSellMany".Translate(left.Sum(Refused));
+                : left.Count == 1 ? "CPT_WontSellOne".Translate(offers[left[0]].refused?[0].LabelCapNoCount ?? left[0].AnyThing.GetInnerIfMinified().def.LabelCap.Resolve())
+                : "CPT_WontSellMany".Translate(left.Count);
         }
 
         static string Named(Thing thing, int count) => thing.LabelCapNoCount + " x" + count;
@@ -204,9 +206,7 @@ namespace CaravanPriceTags
             seller = Best(picked);
             sellerPicked = seller != null;
             if (!sellerPicked) seller = Best(people);
-            noSeller = seller == null ? "CPT_NoSeller".Translate(Name)
-                : picked.Count > 0 && !sellerPicked ? "CPT_NoSellerPicked".Translate(Name)
-                : null;
+            noSeller = picked.Count > 0 && !sellerPicked ? "CPT_NoSellerPicked".Translate(Name) : null;
         }
 
         Pawn Best(List<Pawn> pawns)

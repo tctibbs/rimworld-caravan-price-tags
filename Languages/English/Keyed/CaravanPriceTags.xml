@@ -9,12 +9,7 @@
 	<CPT_SellerAny>Sold by {0}, your best trader. No trader is picked yet.</CPT_SellerAny>
 	<CPT_Pays>{0} pays (est.):</CPT_Pays>
 	<CPT_PaysTip>People, animals, food, medicine and bedrolls aren't counted. {0} may not have this much silver.</CPT_PaysTip>
-	<CPT_WontSellOne>{0} {1} won't sell</CPT_WontSellOne>
+	<CPT_WontSellOne>{0} won't sell</CPT_WontSellOne>
 	<CPT_WontSellMany>{0} items won't sell</CPT_WontSellMany>
-	<CPT_NoSeller>None of your people can trade with {0}</CPT_NoSeller>
 	<CPT_NoSellerPicked>No one picked can trade with {0}</CPT_NoSellerPicked>
-	<CPT_NoRoute>Choose a route to a trader to see what they buy</CPT_NoRoute>
-	<CPT_NoTrader>No trader at this destination</CPT_NoTrader>
-	<CPT_Hostile>{0} is hostile and won't trade</CPT_Hostile>
-	<CPT_NotNow>{0} can't trade now</CPT_NotNow>
 </LanguageData>

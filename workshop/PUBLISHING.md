@@ -8,6 +8,6 @@
 6. On the mod's Workshop page, paste `description.bbcode` in as the description. Replace `{MEDIA}` with `https://raw.githubusercontent.com/tctibbs/caravan-price-tags/main/docs/media`.
 7. Add the images from `gallery/` in order, and set Harmony as a required item.
 8. Set the page's visibility to Public.
-9. In the README, replace the text under Install with a link to the Workshop page.
+9. Add a link to the Workshop page at the top of the README.
 
 Once it's published, the package id `tctibbs.caravanpricetags` can't be changed.

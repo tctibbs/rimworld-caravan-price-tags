@@ -7,7 +7,11 @@
   <url>https://github.com/tctibbs/caravan-price-tags</url>
   <description>Shows what a settlement buys, and for how much, right in the caravan window.
 
-Choose your route in the form caravan window. If it ends at a settlement you can trade with, the item list shows what they'd pay for each thing, greys out whatever they don't want, and adds up what you've packed.
+- Each item shows what they pay for it.
+- Items they won't buy turn grey, and a checkbox hides them.
+- The window adds up what you've packed, and warns you when something won't sell.
+
+It only shows up when the caravan is going to a settlement that trades with you.
 
 You can add or remove it in the middle of a save.</description>
   <supportedVersions>

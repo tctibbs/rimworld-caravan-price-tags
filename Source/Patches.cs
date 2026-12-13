@@ -1,5 +1,5 @@
 // The patches on the form caravan window. The value column shows what the destination pays, items they won't buy turn grey (or get
-// hidden), and a line of text adds up what's packed. If there's nobody to sell to, the lists look the way they always do.
+// hidden), and a line of text adds up what's packed. If the destination doesn't trade, the window looks the way it always does.
 // Transport pods and split caravans use the same list widget, so the patches only act on the window being drawn (current).
 using System;
 using System.Collections;
@@ -24,7 +24,6 @@ namespace CaravanPriceTags
         static readonly Color Pays = new Color(0.38f, 0.84f, 0.38f);
         static readonly Color Muted = new Color(0.5f, 0.53f, 0.59f);
         static readonly Color Warning = new Color(0.93f, 0.77f, 0.25f);
-        static readonly Color Bad = new Color(0.91f, 0.34f, 0.35f);
 
         // Weak keys: a closed window, and the map behind it, is never kept in memory
         static readonly ConditionalWeakTable<Dialog_FormCaravan, TradeView> views = new ConditionalWeakTable<Dialog_FormCaravan, TradeView>();
@@ -135,14 +134,14 @@ namespace CaravanPriceTags
         // The sort menus call this too, outside the window's own drawing
         static void Filter(TransferableOneWayWidget __instance)
         {
-            if (!onlyBought || !byList.TryGetValue(__instance, out TradeView view) || view.status != Status.Trades) return;
+            if (!onlyBought || !byList.TryGetValue(__instance, out TradeView view) || !view.trades) return;
             foreach (object section in (IList)sections.GetValue(__instance))
                 ((List<TransferableOneWay>)sectionCached.GetValue(section)).RemoveAll(view.Hides);
         }
 
         static void DrawFilter(TransferableOneWayWidget __instance, Rect inRect)
         {
-            if (current == null || current.status != Status.Trades || !current.lists.Contains(__instance)) return;
+            if (current == null || !current.trades || !current.lists.Contains(__instance)) return;
             Text.Font = GameFont.Small;
             string label = "CPT_Only".Translate(current.Name);
             float width = Mathf.Min(Text.CalcSize(label).x + 30f, inRect.width - 560f);
@@ -192,12 +191,12 @@ namespace CaravanPriceTags
         // The space under the buttons, unless "Select everything" is there. Then it goes left of the window's title.
         static void DrawAtBottom(Rect rect)
         {
-            if (current != null && !BottomTaken) DrawTotal(new Rect(0f, rect.height - 28f, rect.width - 370f, 24f));
+            if (current != null && current.trades && !BottomTaken) DrawTotal(new Rect(0f, rect.height - 28f, rect.width - 370f, 24f));
         }
 
         static void DrawAtTop(Rect inRect)
         {
-            if (current != null && BottomTaken) DrawTotal(new Rect(inRect.x, 6f, inRect.width / 2f - 110f, 24f));
+            if (current != null && current.trades && BottomTaken) DrawTotal(new Rect(inRect.x, 6f, inRect.width / 2f - 110f, 24f));
         }
 
         // Dev mode has that button, and Caravan Item Selection Enhanced can show it to everyone
@@ -207,19 +206,6 @@ namespace CaravanPriceTags
         static void DrawTotal(Rect line)
         {
             Text.Font = GameFont.Small;
-            switch (current.status)
-            {
-                case Status.NoRoute: Part(ref line, "CPT_NoRoute".Translate(), Muted); break;
-                case Status.NoTrader: Part(ref line, "CPT_NoTrader".Translate(), Muted); break;
-                case Status.Hostile: Part(ref line, "CPT_Hostile".Translate(current.Name), Bad); break;
-                case Status.NotNow: Part(ref line, "CPT_NotNow".Translate(current.Name), Warning); break;
-                default: DrawTrade(ref line); break;
-            }
-            GUI.color = Color.white;
-        }
-
-        static void DrawTrade(ref Rect line)
-        {
             if (current.noSeller != null)
             {
                 Part(ref line, current.noSeller, Warning);

@@ -1,6 +1,6 @@
-// The form caravan window shows what the destination buys: the value column becomes what they pay, items they won't buy are grey
-// (optionally hidden), and a line under the buttons adds up what is packed. Without a trader to sell to, the lists stay as they were.
-// The lists' widget also draws transport pods and split caravans: only the window being drawn (current) is changed.
+// The patches on the form caravan window. The value column shows what the destination pays, items they won't buy turn grey (or get
+// hidden), and a line of text adds up what's packed. If there's nobody to sell to, the lists look the way they always do.
+// Transport pods and split caravans use the same list widget, so the patches only act on the window being drawn (current).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -38,6 +38,12 @@ namespace PackWhatSells
         static AccessTools.FieldRef<Dialog_FormCaravan, bool> canChooseRoute;
         static AccessTools.FieldRef<TransferableOneWayWidget, bool> transferablesCached;
         static FieldInfo sections, sectionAll, sectionCached;
+        static MethodInfo category, bottomButtons;
+
+        // Caravan Item Selection Enhanced leaves the game's item lists empty and draws its own, kept in this field
+        const string SelectionId = "kopp.rimworld.caravanitemselectionenhanced";
+        static FieldInfo selectionLists;
+        static bool? selectionButton;
 
         static Patches()
         {
@@ -53,11 +59,16 @@ namespace PackWhatSells
                 Type section = Need(AccessTools.Inner(typeof(TransferableOneWayWidget), "Section"), "Section");
                 sectionAll = Need(AccessTools.Field(section, "transferables"), "Section.transferables");
                 sectionCached = Need(AccessTools.Field(section, "cachedTransferables"), "Section.cachedTransferables");
+                category = Need(AccessTools.Method(typeof(CaravanUIUtility), "GetTransferableCategory"), "GetTransferableCategory");
 
                 Type window = typeof(Dialog_FormCaravan), list = typeof(TransferableOneWayWidget);
-                harmony.Patch(AccessTools.Method(window, "DoWindowContents"), prefix: Own(nameof(Begin)), finalizer: Own(nameof(End)));
+                bottomButtons = Need(AccessTools.Method(window, "DoBottomButtons"), "DoBottomButtons");
+                Type selection = GenTypes.GetTypeInAnyAssembly("CaravanItemSelectionEnhanced.CaravanUIUtility_Prefix");
+                if (selection != null) selectionLists = AccessTools.Field(selection, "transfers");
+
+                harmony.Patch(AccessTools.Method(window, "DoWindowContents"), prefix: Own(nameof(Begin)), postfix: Own(nameof(DrawAtTop)), finalizer: Own(nameof(End)));
                 harmony.Patch(AccessTools.Method(window, "Notify_TransferablesChanged"), postfix: Own(nameof(CountsChanged)));
-                harmony.Patch(AccessTools.Method(window, "DoBottomButtons"), postfix: Own(nameof(DrawTotal)));
+                harmony.Patch(bottomButtons, postfix: Own(nameof(DrawAtBottom)));
                 harmony.Patch(AccessTools.Method(list, "CacheTransferables"), postfix: Own(nameof(Filter)));
                 harmony.Patch(AccessTools.Method(list, "OnGUI", new[] { typeof(Rect), typeof(bool).MakeByRefType() }), postfix: Own(nameof(DrawFilter)));
                 harmony.Patch(AccessTools.Method(list, "DrawMarketValue"), prefix: Own(nameof(DrawPrice)));
@@ -77,21 +88,35 @@ namespace PackWhatSells
         internal static void Recache(TransferableOneWayWidget list) => transferablesCached(list) = false;
 
         internal static IEnumerable<TransferableOneWay> ListedIn(TransferableOneWayWidget list) =>
-            ((IList)sections.GetValue(list)).Cast<object>().SelectMany(section => (IEnumerable<TransferableOneWay>)sectionAll.GetValue(section)).ToList();
+            ((IList)sections.GetValue(list)).Cast<object>().SelectMany(section => (IEnumerable<TransferableOneWay>)sectionAll.GetValue(section));
+
+        // Not a pawn, and not food, medicine or a bedroll: what the game puts on the Items tab
+        internal static bool IsItem(TransferableOneWay trad) => category.Invoke(null, new object[] { trad }).ToString() == "Item";
+
+        static List<TransferableOneWayWidget> ItemLists(Dialog_FormCaravan window)
+        {
+            if (selectionLists?.GetValue(null) is List<TransferableOneWayWidget> lists && lists.Count > 0)
+                return lists.Where(list => ListedIn(list).Any(trad => !(trad.AnyThing is Pawn))).ToList();
+            TransferableOneWayWidget items = itemsTransfer(window);
+            return items == null ? new List<TransferableOneWayWidget>() : new List<TransferableOneWayWidget> { items };
+        }
 
         static void Begin(Dialog_FormCaravan __instance)
         {
             current = null;
-            TransferableOneWayWidget items = itemsTransfer(__instance);
-            if (items == null) return;
+            if (__instance.transferables == null) return;
             try
             {
                 TradeView view = views.GetOrCreateValue(__instance);
                 PlanetTile tile = destinationTile(__instance);
                 // Reforming a caravan that keeps its old route
                 if (!tile.Valid && !canChooseRoute(__instance)) tile = map(__instance).retainedCaravanData.destinationTile;
-                view.Update(__instance, items, tile);
-                if (!byList.TryGetValue(items, out _)) byList.Add(items, view);
+                if (view.all != __instance.transferables)
+                {
+                    view.SetItems(__instance.transferables, ItemLists(__instance));
+                    foreach (TransferableOneWayWidget list in view.lists) byList.GetValue(list, _ => view);
+                }
+                view.Update(tile);
                 current = view;
             }
             catch (Exception e)
@@ -107,17 +132,17 @@ namespace PackWhatSells
             if (views.TryGetValue(__instance, out TradeView view)) view.countsDirty = true;
         }
 
-        // Also runs from the sort menus, outside the window's own drawing
+        // The sort menus call this too, outside the window's own drawing
         static void Filter(TransferableOneWayWidget __instance)
         {
             if (!onlyBought || !byList.TryGetValue(__instance, out TradeView view) || view.status != Status.Trades) return;
             foreach (object section in (IList)sections.GetValue(__instance))
-                ((List<TransferableOneWay>)sectionCached.GetValue(section)).RemoveAll(trad => !view.Keeps(trad));
+                ((List<TransferableOneWay>)sectionCached.GetValue(section)).RemoveAll(view.Hides);
         }
 
         static void DrawFilter(TransferableOneWayWidget __instance, Rect inRect)
         {
-            if (current == null || current.status != Status.Trades || __instance != current.items) return;
+            if (current == null || current.status != Status.Trades || !current.lists.Contains(__instance)) return;
             Text.Font = GameFont.Small;
             string label = "PWS_Only".Translate(current.Name);
             float width = Mathf.Min(Text.CalcSize(label).x + 30f, inRect.width - 560f);
@@ -132,7 +157,7 @@ namespace PackWhatSells
             TooltipHandler.TipRegion(rect, "PWS_OnlyTip".Translate(current.Name));
             if (on == onlyBought) return;
             onlyBought = on;
-            Recache(__instance);
+            current.RefreshLists();
         }
 
         static bool DrawPrice(Rect rect, TransferableOneWay trad)
@@ -140,7 +165,7 @@ namespace PackWhatSells
             if (current == null || !current.TryGetOffer(trad, out Offer offer) || offer.buys && offer.price < 0f) return true;
             Widgets.DrawHighlightIfMouseover(rect);
             if (Mouse.IsOver(rect)) TooltipHandler.TipRegion(rect, current.TipFor(offer));
-            if (IsGrey(trad, offer)) return false; // GreyOut writes it, over the veil
+            if (IsGrey(trad, offer)) return false; // GreyOut draws this one, on top of the grey
             GUI.color = offer.buys ? Pays : Muted;
             Widgets.Label(rect, offer.buys ? offer.price.ToStringMoney() : (string)"PWS_WontBuy".Translate());
             GUI.color = Color.white;
@@ -164,11 +189,23 @@ namespace PackWhatSells
             Text.Anchor = TextAnchor.UpperLeft;
         }
 
-        static void DrawTotal(Rect rect)
+        // The space under the buttons, unless "Select everything" is there. Then it goes left of the window's title.
+        static void DrawAtBottom(Rect rect)
         {
-            if (current == null) return;
-            float x = Prefs.DevMode ? 412f : 0f; // after the two dev buttons
-            Rect line = new Rect(x, rect.height - 28f, rect.width - 370f - x, 24f);
+            if (current != null && !BottomTaken) DrawTotal(new Rect(0f, rect.height - 28f, rect.width - 370f, 24f));
+        }
+
+        static void DrawAtTop(Rect inRect)
+        {
+            if (current != null && BottomTaken) DrawTotal(new Rect(inRect.x, 6f, inRect.width / 2f - 110f, 24f));
+        }
+
+        // Dev mode has that button, and Caravan Item Selection Enhanced can show it to everyone
+        static bool BottomTaken => Prefs.DevMode ||
+            (selectionButton ??= Harmony.GetPatchInfo(bottomButtons).Transpilers.Any(patch => patch.owner == SelectionId));
+
+        static void DrawTotal(Rect line)
+        {
             Text.Font = GameFont.Small;
             switch (current.status)
             {

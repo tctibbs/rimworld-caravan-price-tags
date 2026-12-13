@@ -8,7 +8,7 @@
 	<PWS_SellerPicked>Sold by {0}, the best trader in this caravan.</PWS_SellerPicked>
 	<PWS_SellerAny>Sold by {0}, your best trader. No trader is picked yet.</PWS_SellerAny>
 	<PWS_Pays>{0} pays (est.):</PWS_Pays>
-	<PWS_PaysTip>Counts the Items tab only. {0} may not have this much silver.</PWS_PaysTip>
+	<PWS_PaysTip>People, animals, food, medicine and bedrolls aren't counted. {0} may not have this much silver.</PWS_PaysTip>
 	<PWS_WontSellOne>{0} {1} won't sell</PWS_WontSellOne>
 	<PWS_WontSellMany>{0} items won't sell</PWS_WontSellMany>
 	<PWS_NoSeller>None of your people can trade with {0}</PWS_NoSeller>

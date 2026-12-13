@@ -5,11 +5,11 @@
   <author>tctibbs</author>
   <modVersion>1.0.0</modVersion>
   <url>https://github.com/tctibbs/pack-what-sells</url>
-  <description>See what a trader buys while you pack the caravan.
+  <description>Shows what a settlement buys, and for how much, while you're still packing the caravan.
 
-Choose a route to a settlement and the caravan window shows what it pays for each item, greys out what it won't buy, and adds up the packed items.
+Choose your route in the form caravan window. If it ends at a settlement you can trade with, the item list shows what they'd pay for each thing, greys out whatever they don't want, and adds up what you've packed.
 
-Safe to add or remove mid-save.</description>
+You can add or remove it in the middle of a save.</description>
   <supportedVersions>
     <li>1.6</li>
     <li>1.7</li>

@@ -1,13 +1,17 @@
 # Developing
 
+You need the .NET 8 SDK, RimWorld 1.6 and Harmony (from the Workshop, or in `Mods\Harmony`). It won't build against 1.7. In Steam you can go back to 1.6 under RimWorld > Properties > Betas > `version-1.6`.
+
+Then run this in the repo's folder, with the path to your own RimWorld 1.6:
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\build.ps1 -RimWorldDir <RimWorld 1.6 folder>
+powershell -ExecutionPolicy Bypass -File tools\build.ps1 -RimWorldDir "C:\Program Files (x86)\Steam\steamapps\common\RimWorld"
 ```
 
-Needs the .NET 8 SDK and a 1.6 install with Harmony in `Mods\Harmony`. The same DLL runs on 1.7. To play it, link or copy this repo into the game's `Mods` folder.
+The DLL it builds works on 1.7 too. To try it in the game, link or copy this repo into the game's `Mods` folder.
 
-| File | Holds |
+| File | What's in it |
 |---|---|
-| `Source/Patches.cs` | Harmony patches on the caravan window; all the drawing |
-| `Source/TradeView.cs` | What the destination buys and pays |
-| `Languages/English/Keyed` | Texts |
+| `Source/Patches.cs` | The Harmony patches on the caravan window, and all the drawing |
+| `Source/TradeView.cs` | Works out what the destination buys and what it pays |
+| `Languages/English/Keyed` | All the text shown in the game |

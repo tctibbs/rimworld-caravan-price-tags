@@ -1,5 +1,5 @@
-// What the destination of one form caravan window buys and pays. Worked out when the route or the people picked change, never per
-// frame. The settlement's stock is never read or made: making it would start its restock timer.
+// Works out what the destination of a form caravan window buys and what it pays. This only happens when the route or the people
+// picked change, not every frame. It never looks at the settlement's stock, because that would start its restock timer.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,43 +15,61 @@ namespace PackWhatSells
     {
         public Tradeable tradeable;
         public bool buys;
-        public bool neverSells;     // no trader takes it (rotten, biocoded...), not only this one
-        public float price = -1f;   // -1: no one can do the selling
+        public bool neverSells;     // no trader takes it, for example because it's rotten or biocoded
+        public float price = -1f;   // stays at -1 when nobody can do the selling
         public string tip;
+        public List<Thing> refused; // single things no trader takes, in a row that does sell
     }
 
     sealed class TradeView
     {
         public Status status;
         public Settlement settlement;
-        public TransferableOneWayWidget items;
+        public List<TransferableOneWay> all;
+        public List<TransferableOneWayWidget> lists; // the ones showing items, not pawns
         public bool countsDirty;
         public string noSeller; // the text to show while no one can sell there
         public float total;
-        public string packedList, warning, warningList; // texts: the caravan's things are gone in the window's last frame
+        public string packedList, warning, warningList; // kept as text, the things themselves are gone in the window's last frame
 
         PlanetTile tile = PlanetTile.Invalid;
-        List<TransferableOneWay> all;
-        readonly HashSet<TransferableOneWay> itemsTab = new HashSet<TransferableOneWay>();
         readonly Dictionary<TransferableOneWay, Offer> offers = new Dictionary<TransferableOneWay, Offer>();
+        readonly HashSet<TransferableOneWay> hidden = new HashSet<TransferableOneWay>(); // rows the checkbox took out of the lists
         Pawn seller;
-        bool sellerPicked;
+        bool sellerPicked, changed;
 
         public string Name => settlement.LabelCap;
 
         public bool TryGetOffer(TransferableOneWay trad, out Offer offer) => offers.TryGetValue(trad, out offer);
 
-        public bool Keeps(TransferableOneWay trad) => !offers.TryGetValue(trad, out Offer offer) || offer.buys || trad.CountToTransfer > 0;
-
-        public void Update(Dialog_FormCaravan dialog, TransferableOneWayWidget itemsWidget, PlanetTile destination)
+        public bool Hides(TransferableOneWay trad)
         {
-            if (itemsWidget != items || destination != tile)
+            if (!offers.TryGetValue(trad, out Offer offer) || offer.buys || trad.CountToTransfer > 0) return false;
+            hidden.Add(trad);
+            return true;
+        }
+
+        public void RefreshLists()
+        {
+            hidden.Clear();
+            lists.ForEach(Patches.Recache);
+        }
+
+        public void SetItems(List<TransferableOneWay> transferables, List<TransferableOneWayWidget> itemLists)
+        {
+            all = transferables;
+            lists = itemLists;
+            changed = true;
+        }
+
+        public void Update(PlanetTile destination)
+        {
+            if (changed || destination != tile)
             {
-                items = itemsWidget;
+                changed = false;
                 tile = destination;
-                all = dialog.transferables;
                 Rebuild();
-                Patches.Recache(items);
+                RefreshLists();
             }
             else if (countsDirty && status == Status.Trades)
             {
@@ -60,6 +78,8 @@ namespace PackWhatSells
                 PickSeller();
                 if (seller != before || sellerPicked != pickedBefore) SetPrices();
                 Count();
+                // "Select everything" can pack a hidden row
+                if (hidden.Any(trad => trad.CountToTransfer > 0)) RefreshLists();
             }
             countsDirty = false;
         }
@@ -67,12 +87,10 @@ namespace PackWhatSells
         void Rebuild()
         {
             offers.Clear();
-            itemsTab.Clear();
             seller = null;
             settlement = tile.Valid ? Find.WorldObjects.SettlementAt(tile) : null;
             status = FindStatus();
             if (status != Status.Trades) return;
-            itemsTab.AddRange(Patches.ListedIn(items));
             PickSeller();
             InSession(() =>
             {
@@ -82,7 +100,7 @@ namespace PackWhatSells
             Count();
         }
 
-        // The rules of CaravanArrivalAction_Trade.CanTradeWith
+        // Same rules as CaravanArrivalAction_Trade.CanTradeWith
         Status FindStatus()
         {
             if (!tile.Valid) return Status.NoRoute;
@@ -93,11 +111,12 @@ namespace PackWhatSells
             return settlement.HasMap || !settlement.CanTradeNow ? Status.NotNow : Status.Trades;
         }
 
-        // The rules of TradeDeal.AddAllTradeables. Colonists and silver get no offer and keep their normal row.
+        // Same rules as TradeDeal.AddAllTradeables. Colonists and silver are skipped, so their rows don't change.
         void AddOffer(TransferableOneWay trad)
         {
             if (!trad.HasAnyThing || trad.ThingDef == ThingDefOf.Silver) return;
-            Thing thing = trad.things[0];
+            // A row can mix things that sell with ones that don't, like a biocoded rifle and a normal one
+            Thing thing = trad.things.Find(t => TradeUtility.PlayerSellableNow(t, settlement)) ?? trad.things[0];
             Pawn pawn = thing as Pawn;
             if (pawn != null && CaravanUtility.IsOwner(pawn, Faction.OfPlayer)) return;
             try
@@ -106,6 +125,11 @@ namespace PackWhatSells
                 offer.tradeable.AddThing(thing, Transactor.Colony);
                 offer.neverSells = !TradeUtility.PlayerSellableNow(thing, settlement);
                 offer.buys = !offer.neverSells && offer.tradeable.TraderWillTrade;
+                if (offer.buys && trad.things.Count > 1)
+                {
+                    List<Thing> refused = trad.things.FindAll(t => !TradeUtility.PlayerSellableNow(t, settlement));
+                    if (refused.Count > 0) offer.refused = refused;
+                }
                 offers[trad] = offer;
             }
             catch (Exception e)
@@ -121,7 +145,7 @@ namespace PackWhatSells
                 offer.tip = null;
                 offer.price = -1f;
                 if (!offer.buys || seller == null) continue;
-                // A fresh one: a tradeable keeps its first price
+                // Needs a new tradeable each time, because the old one remembers its first price
                 Thing thing = offer.tradeable.thingsColony[0];
                 offer.tradeable = thing is Pawn ? new Tradeable_Pawn() : new Tradeable();
                 offer.tradeable.AddThing(thing, Transactor.Colony);
@@ -138,22 +162,32 @@ namespace PackWhatSells
 
         void Count()
         {
-            List<TransferableOneWay> packed = itemsTab.Where(trad => trad.HasAnyThing && trad.CountToTransfer > 0 && offers.ContainsKey(trad)).ToList();
-            List<TransferableOneWay> sells = packed.Where(trad => offers[trad].buys && offers[trad].price >= 0f).OrderByDescending(Earns).ToList();
-            List<TransferableOneWay> left = packed.Where(trad => !offers[trad].buys).ToList();
+            List<TransferableOneWay> packed = all.Where(trad => trad.HasAnyThing && trad.CountToTransfer > 0 && offers.ContainsKey(trad) && Patches.IsItem(trad)).ToList();
+            List<TransferableOneWay> sells = packed.Where(trad => offers[trad].price >= 0f && Sells(trad) > 0).OrderByDescending(Earns).ToList();
+            List<TransferableOneWay> left = packed.Where(trad => Refused(trad) > 0).ToList();
             total = sells.Sum(Earns);
-            packedList = sells.Select(trad => Named(trad) + ": " + Earns(trad).ToStringMoney()).ToLineList();
-            warningList = left.Count > 1 ? left.Select(Named).ToLineList() : null;
+            packedList = sells.Select(trad => Named(offers[trad].tradeable.thingsColony[0], Sells(trad)) + ": " + Earns(trad).ToStringMoney()).ToLineList();
+            warningList = left.Count > 1 ? left.Select(trad => Named(offers[trad].refused?[0] ?? trad.AnyThing, Refused(trad))).ToLineList() : null;
             warning = left.Count == 0 ? null
-                : left.Count == 1 ? "PWS_WontSellOne".Translate(left[0].CountToTransfer, left[0].AnyThing.GetInnerIfMinified().def.label)
-                : "PWS_WontSellMany".Translate(left.Sum(trad => trad.CountToTransfer));
+                : left.Count == 1 ? "PWS_WontSellOne".Translate(Refused(left[0]), left[0].AnyThing.GetInnerIfMinified().def.label)
+                : "PWS_WontSellMany".Translate(left.Sum(Refused));
         }
 
-        static string Named(TransferableOneWay trad) => trad.LabelCap + " x" + trad.CountToTransfer;
+        static string Named(Thing thing, int count) => thing.LabelCapNoCount + " x" + count;
 
-        float Earns(TransferableOneWay trad) => offers[trad].price * trad.CountToTransfer;
+        float Earns(TransferableOneWay trad) => offers[trad].price * Sells(trad);
 
-        // The rules of BestCaravanPawnUtility.FindBestNegotiator, for the people picked; for everyone listed while no one is
+        int Sells(TransferableOneWay trad) => trad.CountToTransfer - Refused(trad);
+
+        // How many of the packed ones won't sell. Colonists carry whichever is closest, so a mixed row expects the worst.
+        int Refused(TransferableOneWay trad)
+        {
+            Offer offer = offers[trad];
+            if (!offer.buys) return trad.CountToTransfer;
+            return offer.refused == null ? 0 : Math.Min(trad.CountToTransfer, offer.refused.Sum(thing => thing.stackCount));
+        }
+
+        // Same rules as BestCaravanPawnUtility.FindBestNegotiator. Uses the people picked, or everyone listed if nobody is yet.
         void PickSeller()
         {
             List<Pawn> people = new List<Pawn>(), picked = new List<Pawn>();
@@ -190,7 +224,7 @@ namespace PackWhatSells
             return offer.tip;
         }
 
-        // Prices read the trade in progress. It is set only while they are worked out, then put back.
+        // The game's price code reads the current trade, so this sets one up and puts the old one back afterwards.
         void InSession(Action action)
         {
             ITrader trader = TradeSession.trader;

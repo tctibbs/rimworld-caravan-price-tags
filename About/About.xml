@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <packageId>tctibbs.packwhatsells</packageId>
-  <name>Pack What Sells</name>
+  <packageId>tctibbs.caravanpricetags</packageId>
+  <name>Caravan Price Tags</name>
   <author>tctibbs</author>
   <modVersion>1.0.0</modVersion>
-  <url>https://github.com/tctibbs/pack-what-sells</url>
-  <description>Shows what a settlement buys, and for how much, while you're still packing the caravan.
+  <url>https://github.com/tctibbs/caravan-price-tags</url>
+  <description>Shows what a settlement buys, and for how much, right in the caravan window.
 
 Choose your route in the form caravan window. If it ends at a settlement you can trade with, the item list shows what they'd pay for each thing, greys out whatever they don't want, and adds up what you've packed.
 

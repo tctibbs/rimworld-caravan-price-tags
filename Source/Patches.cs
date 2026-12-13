@@ -13,12 +13,12 @@ using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 
-namespace PackWhatSells
+namespace CaravanPriceTags
 {
     [StaticConstructorOnStartup]
     public static class Patches
     {
-        const string Id = "tctibbs.packwhatsells";
+        const string Id = "tctibbs.caravanpricetags";
         const float CountWidth = 240f, ValueWidth = 100f; // TransferableOneWayWidget.DoRow
 
         static readonly Color Pays = new Color(0.38f, 0.84f, 0.38f);
@@ -77,7 +77,7 @@ namespace PackWhatSells
             catch (Exception e)
             {
                 harmony.UnpatchAll(Id);
-                Log.Warning("[Pack What Sells] Off, the caravan window changed: " + e);
+                Log.Warning("[Caravan Price Tags] Off, the caravan window changed: " + e);
             }
         }
 
@@ -121,7 +121,7 @@ namespace PackWhatSells
             }
             catch (Exception e)
             {
-                Log.ErrorOnce("[Pack What Sells] " + e, 0x54435442); // the window still works, without prices
+                Log.ErrorOnce("[Caravan Price Tags] " + e, 0x54435442); // the window still works, without prices
             }
         }
 
@@ -144,7 +144,7 @@ namespace PackWhatSells
         {
             if (current == null || current.status != Status.Trades || !current.lists.Contains(__instance)) return;
             Text.Font = GameFont.Small;
-            string label = "PWS_Only".Translate(current.Name);
+            string label = "CPT_Only".Translate(current.Name);
             float width = Mathf.Min(Text.CalcSize(label).x + 30f, inRect.width - 560f);
             Rect rect = new Rect(inRect.xMax - width - 16f, inRect.y + 1f, width, 26f);
             bool on = onlyBought;
@@ -154,7 +154,7 @@ namespace PackWhatSells
             Widgets.Label(text, label.Truncate(text.width));
             Text.Anchor = TextAnchor.UpperLeft;
             if (Widgets.ButtonInvisible(text)) on = !on;
-            TooltipHandler.TipRegion(rect, "PWS_OnlyTip".Translate(current.Name));
+            TooltipHandler.TipRegion(rect, "CPT_OnlyTip".Translate(current.Name));
             if (on == onlyBought) return;
             onlyBought = on;
             current.RefreshLists();
@@ -167,7 +167,7 @@ namespace PackWhatSells
             if (Mouse.IsOver(rect)) TooltipHandler.TipRegion(rect, current.TipFor(offer));
             if (IsGrey(trad, offer)) return false; // GreyOut draws this one, on top of the grey
             GUI.color = offer.buys ? Pays : Muted;
-            Widgets.Label(rect, offer.buys ? offer.price.ToStringMoney() : (string)"PWS_WontBuy".Translate());
+            Widgets.Label(rect, offer.buys ? offer.price.ToStringMoney() : (string)"CPT_WontBuy".Translate());
             GUI.color = Color.white;
             return false;
         }
@@ -184,7 +184,7 @@ namespace PackWhatSells
             rect.xMin = rect.xMax - ValueWidth;
             Text.Anchor = TextAnchor.MiddleLeft;
             GUI.color = Muted;
-            Widgets.Label(rect, "PWS_WontBuy".Translate());
+            Widgets.Label(rect, "CPT_WontBuy".Translate());
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.UpperLeft;
         }
@@ -209,10 +209,10 @@ namespace PackWhatSells
             Text.Font = GameFont.Small;
             switch (current.status)
             {
-                case Status.NoRoute: Part(ref line, "PWS_NoRoute".Translate(), Muted); break;
-                case Status.NoTrader: Part(ref line, "PWS_NoTrader".Translate(), Muted); break;
-                case Status.Hostile: Part(ref line, "PWS_Hostile".Translate(current.Name), Bad); break;
-                case Status.NotNow: Part(ref line, "PWS_NotNow".Translate(current.Name), Warning); break;
+                case Status.NoRoute: Part(ref line, "CPT_NoRoute".Translate(), Muted); break;
+                case Status.NoTrader: Part(ref line, "CPT_NoTrader".Translate(), Muted); break;
+                case Status.Hostile: Part(ref line, "CPT_Hostile".Translate(current.Name), Bad); break;
+                case Status.NotNow: Part(ref line, "CPT_NotNow".Translate(current.Name), Warning); break;
                 default: DrawTrade(ref line); break;
             }
             GUI.color = Color.white;
@@ -225,8 +225,8 @@ namespace PackWhatSells
                 Part(ref line, current.noSeller, Warning);
                 return;
             }
-            string tip = (current.packedList.NullOrEmpty() ? "" : current.packedList + "\n\n") + "PWS_PaysTip".Translate(current.Name);
-            Part(ref line, "PWS_Pays".Translate(current.Name), Color.white, tip);
+            string tip = (current.packedList.NullOrEmpty() ? "" : current.packedList + "\n\n") + "CPT_PaysTip".Translate(current.Name);
+            Part(ref line, "CPT_Pays".Translate(current.Name), Color.white, tip);
             line.xMin += 5f;
             Part(ref line, current.total.ToStringMoney("F0"), Pays, tip);
             if (current.warning == null) return;

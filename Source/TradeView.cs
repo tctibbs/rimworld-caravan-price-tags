@@ -7,7 +7,7 @@ using RimWorld;
 using RimWorld.Planet;
 using Verse;
 
-namespace PackWhatSells
+namespace CaravanPriceTags
 {
     enum Status { NoRoute, NoTrader, Hostile, NotNow, Trades }
 
@@ -169,8 +169,8 @@ namespace PackWhatSells
             packedList = sells.Select(trad => Named(offers[trad].tradeable.thingsColony[0], Sells(trad)) + ": " + Earns(trad).ToStringMoney()).ToLineList();
             warningList = left.Count > 1 ? left.Select(trad => Named(offers[trad].refused?[0] ?? trad.AnyThing, Refused(trad))).ToLineList() : null;
             warning = left.Count == 0 ? null
-                : left.Count == 1 ? "PWS_WontSellOne".Translate(Refused(left[0]), left[0].AnyThing.GetInnerIfMinified().def.label)
-                : "PWS_WontSellMany".Translate(left.Sum(Refused));
+                : left.Count == 1 ? "CPT_WontSellOne".Translate(Refused(left[0]), left[0].AnyThing.GetInnerIfMinified().def.label)
+                : "CPT_WontSellMany".Translate(left.Sum(Refused));
         }
 
         static string Named(Thing thing, int count) => thing.LabelCapNoCount + " x" + count;
@@ -204,8 +204,8 @@ namespace PackWhatSells
             seller = Best(picked);
             sellerPicked = seller != null;
             if (!sellerPicked) seller = Best(people);
-            noSeller = seller == null ? "PWS_NoSeller".Translate(Name)
-                : picked.Count > 0 && !sellerPicked ? "PWS_NoSellerPicked".Translate(Name)
+            noSeller = seller == null ? "CPT_NoSeller".Translate(Name)
+                : picked.Count > 0 && !sellerPicked ? "CPT_NoSellerPicked".Translate(Name)
                 : null;
         }
 
@@ -218,9 +218,9 @@ namespace PackWhatSells
 
         public string TipFor(Offer offer)
         {
-            if (!offer.buys) return offer.neverSells ? "PWS_NeverSellsTip".Translate() : "PWS_WontBuyTip".Translate(Name);
+            if (!offer.buys) return offer.neverSells ? "CPT_NeverSellsTip".Translate() : "CPT_WontBuyTip".Translate(Name);
             if (offer.tip == null)
-                InSession(() => offer.tip = (sellerPicked ? "PWS_SellerPicked" : "PWS_SellerAny").Translate(seller.LabelShortCap) + "\n\n" + offer.tradeable.GetPriceTooltip(TradeAction.PlayerSells));
+                InSession(() => offer.tip = (sellerPicked ? "CPT_SellerPicked" : "CPT_SellerAny").Translate(seller.LabelShortCap) + "\n\n" + offer.tradeable.GetPriceTooltip(TradeAction.PlayerSells));
             return offer.tip;
         }
 
@@ -245,6 +245,6 @@ namespace PackWhatSells
             }
         }
 
-        static void Warn(Thing thing, Exception e) => Log.WarningOnce("[Pack What Sells] no price for " + thing + ": " + e, thing.def.shortHash ^ 0x54435443);
+        static void Warn(Thing thing, Exception e) => Log.WarningOnce("[Caravan Price Tags] no price for " + thing + ": " + e, thing.def.shortHash ^ 0x54435443);
     }
 }

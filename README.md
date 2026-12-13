@@ -1,6 +1,6 @@
-# Pack What Sells
+# Caravan Price Tags
 
-**Shows what a settlement buys, and for how much, while you're still packing the caravan.**
+**Shows what a settlement buys, and for how much, right in the caravan window.**
 
 Choose your route in the form caravan window like you normally would. If it ends at a settlement you can trade with, the item list shows what they'd pay for each thing and greys out whatever they don't want.
 

@@ -146,7 +146,7 @@ namespace PackWhatSells
             packedList = sells.Select(trad => Named(trad) + ": " + Earns(trad).ToStringMoney()).ToLineList();
             warningList = left.Count > 1 ? left.Select(Named).ToLineList() : null;
             warning = left.Count == 0 ? null
-                : left.Count == 1 ? "PWS_WontSellOne".Translate(left[0].CountToTransfer, left[0].ThingDef.label)
+                : left.Count == 1 ? "PWS_WontSellOne".Translate(left[0].CountToTransfer, left[0].AnyThing.GetInnerIfMinified().def.label)
                 : "PWS_WontSellMany".Translate(left.Sum(trad => trad.CountToTransfer));
         }
 

@@ -2,6 +2,8 @@
 
 **Shows what a settlement buys, and for how much, right in the caravan window.**
 
+[Get it on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3855875555)
+
 Pick a route that ends at a settlement, and the item list shows what they pay for each thing. Whatever they won't buy turns grey. If the caravan isn't going to a settlement that trades with you, the window stays the way it always was.
 
 ![A route is chosen, prices appear, and the total grows as items are packed](docs/media/hero.gif)

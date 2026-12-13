@@ -38,4 +38,8 @@ Tested with:
 
 - [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 
+## Open source
+
+Feel free to fork it, change it, or send a pull request.
+
 [Developing](docs/DEVELOPING.md) · [Changelog](CHANGELOG.md) · [Licence (MIT)](LICENSE)

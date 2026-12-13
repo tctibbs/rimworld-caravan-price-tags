@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+	<PWS_Only>Only what {0} buys</PWS_Only>
+	<PWS_OnlyTip>Hides the items {0} won't buy. Items already packed stay listed.</PWS_OnlyTip>
+	<PWS_WontBuy>won't buy</PWS_WontBuy>
+	<PWS_WontBuyTip>{0} doesn't buy this kind of item.</PWS_WontBuyTip>
+	<PWS_NeverSellsTip>No trader buys this: it's rotten, tainted, biocoded or not for sale.</PWS_NeverSellsTip>
+	<PWS_SellerPicked>Sold by {0}, the best trader in this caravan.</PWS_SellerPicked>
+	<PWS_SellerAny>Sold by {0}, your best trader. No one is picked yet.</PWS_SellerAny>
+	<PWS_Pays>{0} pays (est.):</PWS_Pays>
+	<PWS_PaysTip>Counts the Items tab only. {0} may not have this much silver.</PWS_PaysTip>
+	<PWS_WontSellOne>{0} {1} won't sell</PWS_WontSellOne>
+	<PWS_WontSellMany>{0} items won't sell</PWS_WontSellMany>
+	<PWS_NoSeller>No one picked can trade here</PWS_NoSeller>
+	<PWS_NoRoute>Choose a route to a trader to see what they buy</PWS_NoRoute>
+	<PWS_NoTrader>No trader at this destination</PWS_NoTrader>
+	<PWS_Hostile>{0} is hostile and won't trade</PWS_Hostile>
+	<PWS_NotNow>{0} can't trade now</PWS_NotNow>
+</LanguageData>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <packageId>tctibbs.packwhatsells</packageId>
+  <name>Pack What Sells</name>
+  <author>tctibbs</author>
+  <modVersion>1.0.0</modVersion>
+  <url>https://github.com/tctibbs/pack-what-sells</url>
+  <description>See what a trader buys while you pack the caravan.
+
+Choose a route to a settlement and the caravan window shows what it pays for each item, greys out what it won't buy, and adds up what you've packed.
+
+Works with any mod list. Safe to add or remove mid-save.</description>
+  <supportedVersions>
+    <li>1.6</li>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+  </loadAfter>
+</ModMetaData>

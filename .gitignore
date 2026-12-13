@@ -1,0 +1,4 @@
+# Build output (built by tools/build.ps1)
+1.6/Assemblies/
+Source/**/bin/
+Source/**/obj/

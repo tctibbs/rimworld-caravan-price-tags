@@ -14,9 +14,9 @@ One checkbox leaves only what the settlement buys.
 ![The checkbox hides the grey items](docs/media/filter.gif)
 
 ### Know the total
-See what your load should earn, and what won't sell.
+See what your packed items should earn (Items tab only), and what won't sell.
 
-![Two unsellable items are packed, and hovering lists them and the earnings](docs/media/total.gif)
+![Unsellable items are packed, and hovering lists them and the earnings](docs/media/total.gif)
 
 ### Exact prices
 Prices use the best trader in your caravan. Hover one for the breakdown.

@@ -147,7 +147,7 @@ namespace PackWhatSells
             warningList = left.Count > 1 ? left.Select(Named).ToLineList() : null;
             warning = left.Count == 0 ? null
                 : left.Count == 1 ? "PWS_WontSellOne".Translate(left[0].CountToTransfer, left[0].ThingDef.label)
-                : "PWS_WontSellMany".Translate(left.Count);
+                : "PWS_WontSellMany".Translate(left.Sum(trad => trad.CountToTransfer));
         }
 
         static string Named(TransferableOneWay trad) => trad.LabelCap + " x" + trad.CountToTransfer;

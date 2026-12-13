@@ -4,7 +4,7 @@
 powershell -ExecutionPolicy Bypass -File tools\build.ps1 -RimWorldDir <RimWorld 1.6 folder>
 ```
 
-Needs the .NET 8 SDK and a 1.6 install with Harmony in `Mods`. The same DLL runs on 1.7. To play it, link or copy this repo into the game's `Mods` folder.
+Needs the .NET 8 SDK and a 1.6 install with Harmony in `Mods\Harmony`. The same DLL runs on 1.7. To play it, link or copy this repo into the game's `Mods` folder.
 
 | File | Holds |
 |---|---|

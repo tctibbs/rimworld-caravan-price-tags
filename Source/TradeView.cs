@@ -1,7 +1,6 @@
 // What the destination of one form caravan window buys and pays. Worked out when the route or the people picked change, never per
 // frame. The settlement's stock is never read or made: making it would start its restock timer.
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;

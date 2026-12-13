@@ -164,9 +164,9 @@ namespace PackWhatSells
             Text.Anchor = TextAnchor.UpperLeft;
         }
 
-        static void DrawTotal(Dialog_FormCaravan __instance, Rect rect)
+        static void DrawTotal(Rect rect)
         {
-            if (current == null || current.status == Status.NoRoute && !canChooseRoute(__instance)) return;
+            if (current == null) return;
             float x = Prefs.DevMode ? 412f : 0f; // after the two dev buttons
             Rect line = new Rect(x, rect.height - 28f, rect.width - 370f - x, 24f);
             Text.Font = GameFont.Small;

@@ -25,7 +25,7 @@ namespace CaravanPriceTags
         static readonly Color Muted = new Color(0.5f, 0.53f, 0.59f);
         static readonly Color Warning = new Color(0.93f, 0.77f, 0.25f);
 
-        // Weak keys: a closed window, and the map behind it, is never kept in memory
+        // Emptied in Closed, so a closed window and the map behind it don't stay in memory
         static readonly ConditionalWeakTable<Dialog_FormCaravan, TradeView> views = new ConditionalWeakTable<Dialog_FormCaravan, TradeView>();
         static readonly ConditionalWeakTable<TransferableOneWayWidget, TradeView> byList = new ConditionalWeakTable<TransferableOneWayWidget, TradeView>();
         static TradeView current;
@@ -67,6 +67,7 @@ namespace CaravanPriceTags
 
                 harmony.Patch(AccessTools.Method(window, "DoWindowContents"), prefix: Own(nameof(Begin)), postfix: Own(nameof(DrawAtTop)), finalizer: Own(nameof(End)));
                 harmony.Patch(AccessTools.Method(window, "Notify_TransferablesChanged"), postfix: Own(nameof(CountsChanged)));
+                harmony.Patch(AccessTools.Method(window, "PostClose"), postfix: Own(nameof(Closed)));
                 harmony.Patch(bottomButtons, postfix: Own(nameof(DrawAtBottom)));
                 harmony.Patch(AccessTools.Method(list, "CacheTransferables"), postfix: Own(nameof(Filter)));
                 harmony.Patch(AccessTools.Method(list, "OnGUI", new[] { typeof(Rect), typeof(bool).MakeByRefType() }), postfix: Own(nameof(DrawFilter)));
@@ -104,9 +105,9 @@ namespace CaravanPriceTags
         {
             current = null;
             if (__instance.transferables == null) return;
+            TradeView view = views.GetOrCreateValue(__instance);
             try
             {
-                TradeView view = views.GetOrCreateValue(__instance);
                 PlanetTile tile = destinationTile(__instance);
                 // Reforming a caravan that keeps its old route
                 if (!tile.Valid && !canChooseRoute(__instance)) tile = map(__instance).retainedCaravanData.destinationTile;
@@ -120,11 +121,20 @@ namespace CaravanPriceTags
             }
             catch (Exception e)
             {
-                Log.ErrorOnce("[Caravan Price Tags] " + e, 0x54435442); // the window still works, without prices
+                Log.ErrorOnce("[Caravan Price Tags] " + e, 0x54435442);
+                view.TurnOff(); // the window still works, without prices
             }
         }
 
         static void End() => current = null;
+
+        // Also runs when the window closes to pick a route. It starts over when it opens again.
+        static void Closed(Dialog_FormCaravan __instance)
+        {
+            if (!views.TryGetValue(__instance, out TradeView view)) return;
+            view.lists?.ForEach(list => byList.Remove(list));
+            views.Remove(__instance);
+        }
 
         static void CountsChanged(Dialog_FormCaravan __instance)
         {
@@ -165,8 +175,9 @@ namespace CaravanPriceTags
             Widgets.DrawHighlightIfMouseover(rect);
             if (Mouse.IsOver(rect)) TooltipHandler.TipRegion(rect, current.TipFor(offer));
             if (IsGrey(trad, offer)) return false; // GreyOut draws this one, on top of the grey
-            GUI.color = offer.buys ? Pays : Muted;
-            Widgets.Label(rect, offer.buys ? offer.price.ToStringMoney() : (string)"CPT_WontBuy".Translate());
+            bool sells = offer.buys && !offer.sellerRefuses;
+            GUI.color = sells ? Pays : Muted;
+            Widgets.Label(rect, sells ? offer.price.ToStringMoney() : (string)(offer.buys ? "CPT_WontSell" : "CPT_WontBuy").Translate());
             GUI.color = Color.white;
             return false;
         }
@@ -211,10 +222,9 @@ namespace CaravanPriceTags
                 Part(ref line, current.noSeller, Warning);
                 return;
             }
-            string tip = (current.packedList.NullOrEmpty() ? "" : current.packedList + "\n\n") + "CPT_PaysTip".Translate(current.Name);
-            Part(ref line, "CPT_Pays".Translate(current.Name), Color.white, tip);
+            Part(ref line, "CPT_Pays".Translate(current.Name), Color.white, current.totalTip);
             line.xMin += 5f;
-            Part(ref line, current.total.ToStringMoney("F0"), Pays, tip);
+            Part(ref line, current.total.ToStringMoney("F0"), Pays, current.totalTip);
             if (current.warning == null) return;
             line.xMin += 18f;
             Part(ref line, current.warning, Warning, current.warningList);

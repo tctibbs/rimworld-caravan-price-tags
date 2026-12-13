@@ -14,6 +14,7 @@ namespace CaravanPriceTags
         public Tradeable tradeable;
         public bool buys;
         public bool neverSells;     // no trader takes it, for example because it's rotten or biocoded
+        public bool sellerRefuses;  // a slave, and the seller's ideoligion is against selling those
         public float price = -1f;   // stays at -1 when nobody can do the selling
         public string tip;
         public List<Thing> refused; // single things no trader takes, in a row that does sell
@@ -28,7 +29,7 @@ namespace CaravanPriceTags
         public bool countsDirty;
         public string noSeller; // the text to show while none of the people picked can sell there
         public float total;
-        public string packedList, warning, warningList; // kept as text, the things themselves are gone in the window's last frame
+        public string totalTip, warning, warningList; // kept as text, the things themselves are gone in the window's last frame
 
         PlanetTile tile = PlanetTile.Invalid;
         readonly Dictionary<TransferableOneWay, Offer> offers = new Dictionary<TransferableOneWay, Offer>();
@@ -82,6 +83,15 @@ namespace CaravanPriceTags
             countsDirty = false;
         }
 
+        // After an error: no prices at all until the route or the items change, instead of half of them
+        public void TurnOff()
+        {
+            trades = false;
+            offers.Clear();
+            hidden.Clear();
+            lists?.ForEach(Patches.Recache);
+        }
+
         void Rebuild()
         {
             offers.Clear();
@@ -116,12 +126,12 @@ namespace CaravanPriceTags
         void AddOffer(TransferableOneWay trad)
         {
             if (!trad.HasAnyThing || trad.ThingDef == ThingDefOf.Silver) return;
-            // A row can mix things that sell with ones that don't, like a biocoded rifle and a normal one
-            Thing thing = trad.things.Find(t => TradeUtility.PlayerSellableNow(t, settlement)) ?? trad.things[0];
-            Pawn pawn = thing as Pawn;
-            if (pawn != null && CaravanUtility.IsOwner(pawn, Faction.OfPlayer)) return;
             try
             {
+                // A row can mix things that sell with ones that don't, like a biocoded rifle and a normal one
+                Thing thing = trad.things.Find(t => TradeUtility.PlayerSellableNow(t, settlement)) ?? trad.things[0];
+                Pawn pawn = thing as Pawn;
+                if (pawn != null && CaravanUtility.IsOwner(pawn, Faction.OfPlayer)) return;
                 Offer offer = new Offer { tradeable = pawn != null ? new Tradeable_Pawn() : new Tradeable() };
                 offer.tradeable.AddThing(thing, Transactor.Colony);
                 offer.neverSells = !TradeUtility.PlayerSellableNow(thing, settlement);
@@ -135,7 +145,7 @@ namespace CaravanPriceTags
             }
             catch (Exception e)
             {
-                Warn(thing, e);
+                Warn(trad.things[0], e);
             }
         }
 
@@ -145,6 +155,7 @@ namespace CaravanPriceTags
             {
                 offer.tip = null;
                 offer.price = -1f;
+                offer.sellerRefuses = false;
                 if (!offer.buys || seller == null) continue;
                 // Needs a new tradeable each time, because the old one remembers its first price
                 Thing thing = offer.tradeable.thingsColony[0];
@@ -152,6 +163,9 @@ namespace CaravanPriceTags
                 offer.tradeable.AddThing(thing, Transactor.Colony);
                 try
                 {
+                    // Same rule as TradeUI.DrawTradeableRow
+                    offer.sellerRefuses = ModsConfig.IdeologyActive && TransferableUIUtility.TradeIsPlayerSellingToSlavery(offer.tradeable, settlement.Faction)
+                        && !new HistoryEvent(HistoryEventDefOf.SoldSlave, seller.Named(HistoryEventArgsNames.Doer)).DoerWillingToDo();
                     offer.price = offer.tradeable.GetPriceFor(TradeAction.PlayerSells);
                 }
                 catch (Exception e)
@@ -167,7 +181,8 @@ namespace CaravanPriceTags
             List<TransferableOneWay> sells = packed.Where(trad => offers[trad].price >= 0f && Sells(trad) > 0).OrderByDescending(Earns).ToList();
             List<TransferableOneWay> left = packed.Where(trad => Refused(trad) > 0).ToList();
             total = sells.Sum(Earns);
-            packedList = sells.Select(trad => Named(offers[trad].tradeable.thingsColony[0], Sells(trad)) + ": " + Earns(trad).ToStringMoney()).ToLineList();
+            string packedList = sells.Select(trad => Named(offers[trad].tradeable.thingsColony[0], Sells(trad)) + ": " + Earns(trad).ToStringMoney()).ToLineList();
+            totalTip = (packedList.NullOrEmpty() ? "" : packedList + "\n\n") + "CPT_PaysTip".Translate(Name);
             warningList = left.Select(trad => Named(offers[trad].refused?[0] ?? trad.AnyThing, Refused(trad))).ToLineList();
             // Counts rows, not pieces: 40 bioferrite and 20 granite blocks are 2 items
             warning = left.Count == 0 ? null
@@ -219,6 +234,7 @@ namespace CaravanPriceTags
         public string TipFor(Offer offer)
         {
             if (!offer.buys) return offer.neverSells ? "CPT_NeverSellsTip".Translate() : "CPT_WontBuyTip".Translate(Name);
+            if (offer.sellerRefuses) return "NegotiatorWillNotTradeSlavesTip".Translate(seller, seller.Ideo.name);
             if (offer.tip == null)
                 InSession(() => offer.tip = (sellerPicked ? "CPT_SellerPicked" : "CPT_SellerAny").Translate(seller.LabelShortCap) + "\n\n" + offer.tradeable.GetPriceTooltip(TradeAction.PlayerSells));
             return offer.tip;

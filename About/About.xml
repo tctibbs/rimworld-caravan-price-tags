@@ -3,7 +3,7 @@
   <packageId>tctibbs.caravanpricetags</packageId>
   <name>Caravan Price Tags</name>
   <author>tctibbs</author>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.0.1</modVersion>
   <url>https://github.com/tctibbs/rimworld-caravan-price-tags</url>
   <description>Shows what a settlement buys, and for how much, right in the caravan window.
 

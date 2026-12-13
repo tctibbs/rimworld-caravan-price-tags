@@ -3,6 +3,7 @@
 	<CPT_Only>Only what {0} buys</CPT_Only>
 	<CPT_OnlyTip>Hides the items {0} won't buy. Items already packed stay listed.</CPT_OnlyTip>
 	<CPT_WontBuy>won't buy</CPT_WontBuy>
+	<CPT_WontSell>won't sell</CPT_WontSell>
 	<CPT_WontBuyTip>{0} doesn't buy this kind of item.</CPT_WontBuyTip>
 	<CPT_NeverSellsTip>No trader buys this: it's rotten, tainted, biocoded or not for sale.</CPT_NeverSellsTip>
 	<CPT_SellerPicked>Sold by {0}, the best trader in this caravan.</CPT_SellerPicked>

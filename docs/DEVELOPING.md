@@ -1,20 +1,30 @@
 # Developing
 
-You need the .NET 8 SDK, RimWorld 1.6 and Harmony (from the Workshop, or in `Mods\Harmony`). It won't build against 1.7. In Steam you can go back to 1.6 under RimWorld > Properties > Betas > `version-1.6`.
+## Build
 
-Then run this in the repo's folder, with the path to your own RimWorld 1.6:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\build.ps1 -RimWorldDir "C:\Program Files (x86)\Steam\steamapps\common\RimWorld"
-```
-
-The DLL it builds works on 1.7 too. To try it in the game, link or copy this repo into the game's `Mods` folder.
-
-You can also build it without the game. This uses reference packages from NuGet:
+You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). You don't need the game to build: the RimWorld and Harmony references come from NuGet.
 
 ```
 dotnet build Source/CaravanPriceTags.csproj -c Release -p:UseRefPackages=true
 ```
+
+This writes the DLL to `1.6/Assemblies`. The mod is built against RimWorld 1.6 and runs on 1.6 and 1.7.
+
+To build against your own copy of the game instead, you need RimWorld 1.6 and Harmony. On Windows, run this with the path to your RimWorld folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build.ps1 -RimWorldDir "<your RimWorld folder>"
+```
+
+## Try it in the game
+
+Link or copy this repo into the game's `Mods` folder. You need Harmony. If you're subscribed to the mod on the Workshop, unsubscribe first, so the game doesn't find two copies.
+
+## Pull requests
+
+GitHub builds every pull request. Please say which game version you tested on.
+
+## Files
 
 | File | What's in it |
 |---|---|

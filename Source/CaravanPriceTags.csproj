@@ -12,6 +12,8 @@
     <DebugType>none</DebugType>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- No game on this machine (cloud, GitHub): compile against NuGet's 1.6 reference packages. Never on by itself on Windows or when RimWorldDir is given. -->
+    <UseRefPackages Condition="'$(UseRefPackages)' == '' And '$(OS)' != 'Windows_NT' And '$(RimWorldDir)' == ''">true</UseRefPackages>
     <!-- RimWorldDir: a 1.6 install, passed by tools/build.ps1 -->
     <Managed>$(RimWorldDir)\RimWorldWin64_Data\Managed</Managed>
     <Harmony>$(RimWorldDir)\Mods\Harmony</Harmony>
@@ -22,8 +24,13 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(UseRefPackages)' == 'true'">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" PrivateAssets="all" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
   <!-- Referenced in place and never copied. -->
-  <ItemGroup>
+  <ItemGroup Condition="'$(UseRefPackages)' != 'true'">
     <Reference Include="Assembly-CSharp"><HintPath>$(Managed)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine"><HintPath>$(Managed)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(Managed)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>

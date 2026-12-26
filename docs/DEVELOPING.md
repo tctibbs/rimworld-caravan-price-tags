@@ -10,6 +10,14 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1 -RimWorldDir "C:\Progra
 
 The DLL it builds works on 1.7 too. To try it in the game, link or copy this repo into the game's `Mods` folder.
 
+To only check that it compiles, you don't need the game. This uses NuGet's RimWorld 1.6 reference packages, as the GitHub build check does:
+
+```
+dotnet build Source/CaravanPriceTags.csproj -c Release -p:UseRefPackages=true
+```
+
+Linux does this by itself when no `RimWorldDir` is given.
+
 | File | What's in it |
 |---|---|
 | `Source/Patches.cs` | The Harmony patches on the caravan window, and all the drawing |

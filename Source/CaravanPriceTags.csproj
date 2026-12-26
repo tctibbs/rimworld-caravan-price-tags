@@ -12,7 +12,7 @@
     <DebugType>none</DebugType>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- No game on this machine (cloud, GitHub): compile against NuGet's 1.6 reference packages. Never on by itself on Windows or when RimWorldDir is given. -->
+    <!-- Compile without the game, against NuGet's 1.6 reference packages. The default on Linux and macOS when RimWorldDir isn't given. -->
     <UseRefPackages Condition="'$(UseRefPackages)' == '' And '$(OS)' != 'Windows_NT' And '$(RimWorldDir)' == ''">true</UseRefPackages>
     <!-- RimWorldDir: a 1.6 install, passed by tools/build.ps1 -->
     <Managed>$(RimWorldDir)\RimWorldWin64_Data\Managed</Managed>
